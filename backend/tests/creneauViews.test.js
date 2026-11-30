@@ -1,0 +1,314 @@
+const mongoose = require('mongoose');
+const os = require('node:os');
+const request = require('supertest');
+const { MongoMemoryServer } = require('mongodb-memory-server');
+const app = require('../src/app');
+const Room = require('../src/models/Room');
+const Creneau = require('../src/models/Creneau');
+
+jest.setTimeout(60000);
+
+let mongod;
+let agentId;
+let room;
+
+beforeAll(async () => {
+  mongod = await MongoMemoryServer.create();
+  await mongoose.connect(mongod.getUri(), { runtimeAdapters: { os } });
+  await Creneau.init();
+});
+
+afterAll(async () => {
+  await mongoose.disconnect();
+  await mongod.stop();
+});
+
+beforeEach(async () => {
+  agentId = new mongoose.Types.ObjectId().toString();
+  room = await Room.create({
+    agentId,
+    name: 'Salle Carthage',
+    description: 'Salle de réunion à Tunis',
+    address: 'Tunis',
+    capacity: 50,
+    pricePerHour: 100,
+    isPublished: true,
+  });
+});
+
+afterEach(async () => {
+  await Creneau.deleteMany({});
+  await Room.deleteMany({});
+});
+
+function url() {
+  return '/agent/rooms/' + room._id + '/creneaux';
+}
+
+function get() {
+  return request(app).get(url()).set('x-test-agent-id', agentId).query({ agentId });
+}
+
+function post(data) {
+  return request(app).post(url()).set('x-test-agent-id', agentId).type('form').send({ agentId, ...data });
+}
+
+test('page without agentId is refused', async () => {
+  const res = await request(app).get(url());
+  expect(res.statusCode).toBe(401);
+});
+
+test('another agent cannot open a date for this room', async () => {
+  const other = new mongoose.Types.ObjectId().toString();
+  const res = await request(app).post(url()).set('x-test-agent-id', other).type('form').send({ agentId: other, date: '2030-01-07' });
+  expect(decodeURIComponent(res.headers.location)).toContain('Cette salle ne vous appartient pas.');
+  expect(await Creneau.countDocuments({ roomId: room._id })).toBe(0);
+});
+
+test('US-14 page displays the form to open one specific date', async () => {
+  const res = await get();
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('Ouvrir une date');
+  expect(res.text).toContain('Date à ouvrir');
+  expect(res.text).toContain('Ouvrir cette date');
+});
+
+test('US-14 opens the selected date for the whole day', async () => {
+  const res = await post({ date: '2030-01-07' });
+  expect(res.statusCode).toBe(302);
+  expect(res.headers.location).toContain('message=Date%20ouverte.');
+  const creneau = await Creneau.findOne({ roomId: room._id });
+  expect(creneau.status).toBe('DISPONIBLE');
+  expect(creneau.timeStart).toBe('00:00');
+  expect(creneau.timeEnd).toBe('23:59');
+});
+
+test('US-14 refuses a date in the past', async () => {
+  const res = await post({ date: '2020-01-07' });
+  expect(res.statusCode).toBe(302);
+  expect(decodeURIComponent(res.headers.location)).toContain("Date passée : impossible de l'ouvrir.");
+  expect(await Creneau.countDocuments({ roomId: room._id })).toBe(0);
+});
+
+test('US-14 refuses to open the same date twice', async () => {
+  await post({ date: '2030-01-07' });
+  const res = await post({ date: '2030-01-07' });
+  expect(decodeURIComponent(res.headers.location)).toContain('Cette date est déjà ouverte.');
+  expect(await Creneau.countDocuments({ roomId: room._id })).toBe(1);
+});
+
+
+test('US-15 open date page links to the recurring days page', async () => {
+  const res = await get();
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('/creneaux/recurrents?agentId=' + agentId);
+});
+
+test('US-15 page displays recurring weekday controls', async () => {
+  const res = await request(app).get(url() + '/recurrents').set('x-test-agent-id', agentId).query({ agentId });
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('Ouvrir des jours récurrents');
+  expect(res.text).toContain('Date de début');
+  expect(res.text).toContain('Date de fin');
+  expect(res.text).toContain('Lundi');
+});
+
+test('US-15 opens all selected recurring weekdays in the period', async () => {
+  const res = await request(app)
+    .post(url() + '/recurrents')
+    .set('x-test-agent-id', agentId)
+    .type('form')
+    .send({ agentId, startDate: '2030-01-07', endDate: '2030-01-18', weekdays: ['1', '5'] });
+
+  expect(res.statusCode).toBe(302);
+  expect(decodeURIComponent(res.headers.location)).toContain('4 date(s) ouverte(s).');
+  const creneaux = await Creneau.find({ roomId: room._id }).sort({ date: 1 });
+  expect(creneaux).toHaveLength(4);
+  expect(creneaux.map(item => item.date.toISOString().slice(0, 10))).toEqual([
+    '2030-01-07', '2030-01-11', '2030-01-14', '2030-01-18',
+  ]);
+  expect(creneaux.every(item => item.timeStart === '00:00' && item.timeEnd === '23:59' && item.status === 'DISPONIBLE')).toBe(true);
+});
+
+test('US-15 refuses a period containing past dates', async () => {
+  const res = await request(app)
+    .post(url() + '/recurrents')
+    .set('x-test-agent-id', agentId)
+    .type('form')
+    .send({ agentId, startDate: '2020-01-01', endDate: '2030-01-31', weekdays: ['1'] });
+
+  expect(decodeURIComponent(res.headers.location)).toContain('La période ne peut pas contenir de dates passées.');
+  expect(await Creneau.countDocuments({ roomId: room._id })).toBe(0);
+});
+
+test('US-15 refuses the operation if one matching date is already open', async () => {
+  await Creneau.create({ roomId: room._id, date: new Date('2030-01-07T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59' });
+  const res = await request(app)
+    .post(url() + '/recurrents')
+    .set('x-test-agent-id', agentId)
+    .type('form')
+    .send({ agentId, startDate: '2030-01-07', endDate: '2030-01-11', weekdays: ['1', '5'] });
+
+  expect(decodeURIComponent(res.headers.location)).toContain('Au moins une date sélectionnée est déjà ouverte.');
+  expect(await Creneau.countDocuments({ roomId: room._id })).toBe(1);
+});
+
+
+function blockUrl() {
+  return url() + '/bloquer';
+}
+
+function postBlock(data, agent) {
+  const id = agent || agentId;
+  return request(app).post(blockUrl()).set('x-test-agent-id', id).type('form').send({ agentId: id, ...data });
+}
+
+test('US-16 open date page links to the block page', async () => {
+  const res = await get();
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('/creneaux/bloquer?agentId=' + agentId);
+});
+
+test('US-16 page displays the block form', async () => {
+  const res = await request(app).get(blockUrl()).set('x-test-agent-id', agentId).query({ agentId });
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('Bloquer une date');
+  expect(res.text).toContain('Date à bloquer');
+  expect(res.text).toContain('Raison');
+});
+
+test('US-16 blocks an open date with a reason', async () => {
+  await Creneau.create({ roomId: room._id, date: new Date('2030-01-07T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59' });
+
+  const res = await postBlock({ date: '2030-01-07', reason: 'maintenance' });
+
+  expect(res.statusCode).toBe(302);
+  expect(decodeURIComponent(res.headers.location)).toContain('Date bloquée.');
+  const creneau = await Creneau.findOne({ roomId: room._id });
+  expect(creneau.status).toBe('BLOQUE');
+  expect(creneau.blockReason).toBe('maintenance');
+});
+
+test('US-16 blocks an open date without a reason', async () => {
+  await Creneau.create({ roomId: room._id, date: new Date('2030-01-07T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59' });
+
+  await postBlock({ date: '2030-01-07', reason: '' });
+
+  const creneau = await Creneau.findOne({ roomId: room._id });
+  expect(creneau.status).toBe('BLOQUE');
+  expect(creneau.blockReason).toBe('');
+});
+
+test('US-16 refuses a date that is not open', async () => {
+  const res = await postBlock({ date: '2030-01-07', reason: 'maintenance' });
+
+  expect(decodeURIComponent(res.headers.location)).toContain("Cette date n'est pas ouverte.");
+  expect(await Creneau.countDocuments({ roomId: room._id })).toBe(0);
+});
+
+test('US-16 refuses to block a reserved date', async () => {
+  await Creneau.create({ roomId: room._id, date: new Date('2030-01-07T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59', status: 'RESERVE' });
+
+  const res = await postBlock({ date: '2030-01-07', reason: 'maintenance' });
+
+  expect(decodeURIComponent(res.headers.location)).toContain('Blocage impossible');
+  const creneau = await Creneau.findOne({ roomId: room._id });
+  expect(creneau.status).toBe('RESERVE');
+});
+
+test('US-16 another agent cannot block a date of this room', async () => {
+  await Creneau.create({ roomId: room._id, date: new Date('2030-01-07T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59' });
+  const other = new mongoose.Types.ObjectId().toString();
+
+  const res = await postBlock({ date: '2030-01-07', reason: 'maintenance' }, other);
+
+  expect(decodeURIComponent(res.headers.location)).toContain('Cette salle ne vous appartient pas.');
+  const creneau = await Creneau.findOne({ roomId: room._id });
+  expect(creneau.status).toBe('DISPONIBLE');
+});
+
+
+function unblockUrl() {
+  return url() + '/debloquer';
+}
+
+function postUnblock(data, agent) {
+  const id = agent || agentId;
+  return request(app).post(unblockUrl()).set('x-test-agent-id', id).type('form').send({ agentId: id, ...data });
+}
+
+function blockedCreneau(dateText, reason) {
+  return Creneau.create({ roomId: room._id, date: new Date(dateText + 'T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59', status: 'BLOQUE', blockReason: reason || '' });
+}
+
+test('US-17 open date page links to the unblock page', async () => {
+  const res = await get();
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('/creneaux/debloquer?agentId=' + agentId);
+});
+
+test('US-17 page lists only the blocked dates with their reason', async () => {
+  await blockedCreneau('2030-01-07', 'maintenance');
+  await Creneau.create({ roomId: room._id, date: new Date('2030-01-08T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59' });
+
+  const res = await request(app).get(unblockUrl()).set('x-test-agent-id', agentId).query({ agentId });
+
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('2030-01-07');
+  expect(res.text).toContain('maintenance');
+  expect(res.text).toContain('Débloquer cette date');
+  expect(res.text).not.toContain('2030-01-08');
+});
+
+test('US-17 page says when there is no blocked date', async () => {
+  const res = await request(app).get(unblockUrl()).set('x-test-agent-id', agentId).query({ agentId });
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('Aucune date bloquée.');
+});
+
+test('US-17 unblocks a blocked date and removes the reason', async () => {
+  await blockedCreneau('2030-01-07', 'maintenance');
+
+  const res = await postUnblock({ date: '2030-01-07' });
+
+  expect(res.statusCode).toBe(302);
+  expect(decodeURIComponent(res.headers.location)).toContain('Date débloquée.');
+  const creneau = await Creneau.findOne({ roomId: room._id });
+  expect(creneau.status).toBe('DISPONIBLE');
+  expect(creneau.blockReason).toBe('');
+});
+
+test('US-17 a date unblocked is bookable again for clients', async () => {
+  await blockedCreneau('2030-01-07', 'maintenance');
+  const before = await request(app).get('/api/rooms/' + room._id + '/creneaux');
+  expect(before.body).toHaveLength(0);
+
+  await postUnblock({ date: '2030-01-07' });
+
+  const after = await request(app).get('/api/rooms/' + room._id + '/creneaux');
+  expect(after.body).toHaveLength(1);
+});
+
+test('US-17 refuses a date that is not blocked', async () => {
+  await Creneau.create({ roomId: room._id, date: new Date('2030-01-07T00:00:00.000Z'), timeStart: '00:00', timeEnd: '23:59' });
+
+  const res = await postUnblock({ date: '2030-01-07' });
+
+  expect(decodeURIComponent(res.headers.location)).toContain("Cette date n'est pas bloquée.");
+});
+
+test('US-17 refuses a date that is not open', async () => {
+  const res = await postUnblock({ date: '2030-01-07' });
+  expect(decodeURIComponent(res.headers.location)).toContain("Cette date n'est pas bloquée.");
+});
+
+test('US-17 another agent cannot unblock a date of this room', async () => {
+  await blockedCreneau('2030-01-07', 'maintenance');
+  const other = new mongoose.Types.ObjectId().toString();
+
+  const res = await postUnblock({ date: '2030-01-07' }, other);
+
+  expect(decodeURIComponent(res.headers.location)).toContain('Cette salle ne vous appartient pas.');
+  const creneau = await Creneau.findOne({ roomId: room._id });
+  expect(creneau.status).toBe('BLOQUE');
+});
