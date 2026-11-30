@@ -1,0 +1,40 @@
+<%- include('../partials/header', { title: 'Débloquer une date' }) %>
+
+<h1>Débloquer une date</h1>
+<p>Rendez une date bloquée de nouveau réservable.</p>
+
+<% if (message) { %>
+  <p role="status"><%= message %></p>
+<% } %>
+<% if (error) { %>
+  <p role="alert"><%= error %></p>
+<% } %>
+
+<% if (blockedDates.length === 0) { %>
+  <p>Aucune date bloquée.</p>
+<% } else { %>
+  <table>
+    <tr>
+      <th>Date</th>
+      <th>Raison</th>
+      <th></th>
+    </tr>
+    <% for (const item of blockedDates) { %>
+      <tr>
+        <td><%= item.date %></td>
+        <td><%= item.reason %></td>
+        <td>
+          <form method="POST" action="/agent/rooms/<%= roomId %>/creneaux/debloquer">
+            <input type="hidden" name="agentId" value="<%= agentId %>">
+            <input type="hidden" name="date" value="<%= item.date %>">
+            <button type="submit">Débloquer cette date</button>
+          </form>
+        </td>
+      </tr>
+    <% } %>
+  </table>
+<% } %>
+
+<p><a href="/agent/rooms/<%= roomId %>/creneaux?agentId=<%= agentId %>">Retour à l'ouverture d'une date précise</a></p>
+
+<%- include('../partials/footer') %>

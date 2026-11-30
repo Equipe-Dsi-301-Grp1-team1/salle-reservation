@@ -1,0 +1,38 @@
+<%- include('../partials/header', { title: 'Retirer une date ouverte' }) %>
+
+<h1>Retirer une date ouverte</h1>
+<p>Retirez une date libre : elle ne sera plus proposée aux clients.</p>
+
+<% if (message) { %>
+  <p role="status"><%= message %></p>
+<% } %>
+<% if (error) { %>
+  <p role="alert"><%= error %></p>
+<% } %>
+
+<% if (freeDates.length === 0) { %>
+  <p>Aucune date libre à retirer.</p>
+<% } else { %>
+  <table>
+    <tr>
+      <th>Date</th>
+      <th></th>
+    </tr>
+    <% for (const date of freeDates) { %>
+      <tr>
+        <td><%= date %></td>
+        <td>
+          <form method="POST" action="/agent/rooms/<%= roomId %>/creneaux/retirer" onsubmit="return confirm('Retirer cette date ?')">
+            <input type="hidden" name="agentId" value="<%= agentId %>">
+            <input type="hidden" name="date" value="<%= date %>">
+            <button type="submit">Retirer cette date</button>
+          </form>
+        </td>
+      </tr>
+    <% } %>
+  </table>
+<% } %>
+
+<p><a href="/agent/rooms/<%= roomId %>/creneaux?agentId=<%= agentId %>">Retour à l'ouverture d'une date précise</a></p>
+
+<%- include('../partials/footer') %>
