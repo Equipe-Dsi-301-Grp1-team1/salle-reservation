@@ -71,7 +71,6 @@ test('US-14 page displays the form to open one specific date', async () => {
   expect(res.text).toContain('Ouvrir une date');
   expect(res.text).toContain('Date à ouvrir');
   expect(res.text).toContain('Ouvrir cette date');
-  expect(res.text).not.toContain('Ouvrir des jours récurrents');
 });
 
 test('US-14 opens the selected date for the whole day', async () => {
@@ -98,6 +97,12 @@ test('US-14 refuses to open the same date twice', async () => {
   expect(await Creneau.countDocuments({ roomId: room._id })).toBe(1);
 });
 
+
+test('US-15 open date page links to the recurring days page', async () => {
+  const res = await get();
+  expect(res.statusCode).toBe(200);
+  expect(res.text).toContain('/creneaux/recurrents?agentId=' + agentId);
+});
 
 test('US-15 page displays recurring weekday controls', async () => {
   const res = await request(app).get(url() + '/recurrents').set('x-test-agent-id', agentId).query({ agentId });
