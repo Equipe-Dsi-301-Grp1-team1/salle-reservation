@@ -8,6 +8,8 @@ mongoose
   .connect(process.env.MONGO_URI)
   .then(() => {
     console.log('MongoDB connected');
+    // Démarre les tâches planifiées (expiration et clôture des réservations).
+    require('./jobs').startJobs();
     app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
   })
   .catch((err) => {
