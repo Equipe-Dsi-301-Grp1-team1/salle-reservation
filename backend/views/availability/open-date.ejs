@@ -1,0 +1,22 @@
+<%- include('../partials/header', { title: 'Ouvrir une date' }) %>
+
+<h1>Ouvrir une date</h1>
+<p>Sélectionnez une date pour la rendre disponible à la réservation pour cette salle.</p>
+
+<% if (message) { %>
+  <p role="status"><%= message %></p>
+<% } %>
+<% if (error) { %>
+  <p role="alert"><%= error %></p>
+<% } %>
+
+<p><a href="/agent/rooms/<%= roomId %>/creneaux/recurrents?agentId=<%= agentId %>">Ouvrir des jours récurrents</a></p>
+
+<form method="POST" action="/agent/rooms/<%= roomId %>/creneaux">
+  <input type="hidden" name="agentId" value="<%= agentId %>">
+  <label for="date">Date à ouvrir</label>
+  <input id="date" type="date" name="date" value="<%= date %>" required>
+  <button type="submit">Ouvrir cette date</button>
+</form>
+
+<%- include('../partials/footer') %>

@@ -1,0 +1,38 @@
+<%- include('../partials/header', { title: 'Ouvrir des jours récurrents' }) %>
+
+<h1>Ouvrir des jours récurrents</h1>
+<p>Sélectionnez les jours de la semaine et la période pendant laquelle ils seront disponibles à la réservation.</p>
+
+<% if (message) { %>
+  <p role="status"><%= message %></p>
+<% } %>
+<% if (error) { %>
+  <p role="alert"><%= error %></p>
+<% } %>
+
+<form method="POST" action="/agent/rooms/<%= roomId %>/creneaux/recurrents">
+  <input type="hidden" name="agentId" value="<%= agentId %>">
+
+  <fieldset>
+    <legend>Jours à ouvrir</legend>
+    <label><input type="checkbox" name="weekdays" value="1"> Lundi</label>
+    <label><input type="checkbox" name="weekdays" value="2"> Mardi</label>
+    <label><input type="checkbox" name="weekdays" value="3"> Mercredi</label>
+    <label><input type="checkbox" name="weekdays" value="4"> Jeudi</label>
+    <label><input type="checkbox" name="weekdays" value="5"> Vendredi</label>
+    <label><input type="checkbox" name="weekdays" value="6"> Samedi</label>
+    <label><input type="checkbox" name="weekdays" value="0"> Dimanche</label>
+  </fieldset>
+
+  <label for="startDate">Date de début</label>
+  <input id="startDate" type="date" name="startDate" value="<%= startDate %>" required>
+
+  <label for="endDate">Date de fin</label>
+  <input id="endDate" type="date" name="endDate" value="<%= endDate %>" required>
+
+  <button type="submit">Ouvrir les dates sélectionnées</button>
+</form>
+
+<p><a href="/agent/rooms/<%= roomId %>/creneaux?agentId=<%= agentId %>">Retour à l'ouverture d'une date précise</a></p>
+
+<%- include('../partials/footer') %>
