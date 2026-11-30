@@ -7,10 +7,37 @@ const { MongoMemoryServer } = require('mongodb-memory-server');
 const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'room-photos-'));
 process.env.UPLOAD_DIR = uploadDir;
 
-const app = require('../../src/app');
+const express = require('express');
+const roomImageRoutes = require('../../src/routes/roomImageRoutes');
 const Room = require('../../src/models/Room');
 
 jest.setTimeout(60000);
+
+// Mini-app de test : uniquement NOTRE fonctionnalité (routes photos + vues photos).
+// - fausse identité agent (le vrai middleware d'authentification est ailleurs) ;
+// - faux header/footer EJS (les vrais partials sont gérés par d'autres membres).
+const viewsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'views-'));
+fs.cpSync(path.join(__dirname, '..', '..', 'views'), viewsDir, { recursive: true });
+fs.mkdirSync(path.join(viewsDir, 'partials'), { recursive: true });
+fs.writeFileSync(path.join(viewsDir, 'partials', 'header.ejs'), '<html><body><h1><%= title %></h1>');
+fs.writeFileSync(path.join(viewsDir, 'partials', 'footer.ejs'), '</body></html>');
+
+const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
+app.use(express.static(path.join(__dirname, '..', '..', 'public')));
+app.set('view engine', 'ejs');
+app.set('views', viewsDir);
+app.use(['/api/agent', '/agent'], (req, res, next) => {
+  const id = req.get('x-test-agent-id') || req.query.agentId;
+  if (id) {
+    req.agentId = id;
+    req.user = { id };
+  }
+  next();
+});
+app.use('/api/agent', roomImageRoutes.apiRouter);
+app.use('/agent', roomImageRoutes.viewRouter);
 
 // Petits fichiers factices avec les vraies signatures (octets magiques).
 const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(32, 1)]);
@@ -31,6 +58,7 @@ afterAll(async () => {
   await mongoose.disconnect();
   await mongod.stop();
   fs.rmSync(uploadDir, { recursive: true, force: true });
+  fs.rmSync(viewsDir, { recursive: true, force: true });
 });
 
 beforeEach(async () => {

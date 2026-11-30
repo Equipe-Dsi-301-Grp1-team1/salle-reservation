@@ -1,5 +1,8 @@
 <%- include('../partials/header', { title: 'Photos · ' + room.name }) %>
 
+<% if (message) { %><p class="success"><%= message %></p><% } %>
+<% if (error) { %><p class="error"><%= error %></p><% } %>
+
 <p class="links"><a href="/agent/rooms/<%= roomId %>/creneaux?agentId=<%= agentId %>">Voir les disponibilités de cette salle</a></p>
 
 <%- include('_photo-uploader', { agentId: agentId, roomId: roomId, photos: photos, room: room }) %>
