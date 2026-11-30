@@ -1,3 +1,4 @@
+// Modèle d'une réservation : statut, dates et liens vers les créneaux.
 const { Schema, model } = require('mongoose');
 const STATUS = ['EN_ATTENTE', 'VALIDEE', 'PAYEE', 'REFUSEE', 'EXPIREE', 'ANNULEE', 'TERMINEE'];
 const schema = new Schema({
