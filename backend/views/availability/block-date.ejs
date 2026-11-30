@@ -1,0 +1,27 @@
+<%- include('../partials/header', { title: 'Bloquer une date' }) %>
+
+<h1>Bloquer une date</h1>
+<p>Bloquez une date ouverte pour empêcher toute réservation (maintenance, fermeture...).</p>
+
+<% if (message) { %>
+  <p role="status"><%= message %></p>
+<% } %>
+<% if (error) { %>
+  <p role="alert"><%= error %></p>
+<% } %>
+
+<form method="POST" action="/agent/rooms/<%= roomId %>/creneaux/bloquer">
+  <input type="hidden" name="agentId" value="<%= agentId %>">
+
+  <label for="date">Date à bloquer</label>
+  <input id="date" type="date" name="date" value="<%= date %>" required>
+
+  <label for="reason">Raison (facultative)</label>
+  <input id="reason" type="text" name="reason" value="<%= reason %>" placeholder="maintenance, fermeture...">
+
+  <button type="submit">Bloquer cette date</button>
+</form>
+
+<p><a href="/agent/rooms/<%= roomId %>/creneaux?agentId=<%= agentId %>">Retour à l'ouverture d'une date précise</a></p>
+
+<%- include('../partials/footer') %>
