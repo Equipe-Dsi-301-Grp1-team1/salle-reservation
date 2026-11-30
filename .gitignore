@@ -147,3 +147,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+# Photos de salles téléversées (on garde seulement le dossier via .gitkeep)
+backend/public/uploads/rooms/*
+!backend/public/uploads/rooms/.gitkeep
