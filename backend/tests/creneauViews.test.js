@@ -61,8 +61,9 @@ test('page without agentId is refused', async () => {
 test('another agent cannot open a date for this room', async () => {
   const other = new mongoose.Types.ObjectId().toString();
   const res = await request(app).post(url()).set('x-test-agent-id', other).type('form').send({ agentId: other, date: '2030-01-07' });
-  expect(res.headers.location).toContain('Cette salle ne vous appartient pas.');
-  expect(await Creneau.countDocuments({ roomId: room._id })).toBe(0);
+expect(decodeURIComponent(res.headers.location)).toContain('Cette salle ne vous appartient pas.');
+  
+expect(await Creneau.countDocuments({ roomId: room._id })).toBe(0);
 });
 
 test('US-14 page displays the form to open one specific date', async () => {
