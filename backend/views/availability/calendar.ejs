@@ -1,0 +1,65 @@
+<% const selected = calendar.selected; %>
+<% const selectedDate = selected ? selected.date : ''; %>
+<% const calendarUrl = '/agent/rooms/' + roomId + '/creneaux/calendrier'; %>
+<% const roomUrl = '/agent/rooms/' + roomId + '/creneaux'; %>
+<%- include('../partials/header', { title: 'Calendrier · ' + calendar.room.name }) %>
+
+<p>
+  <a href="<%= calendarUrl %>?agentId=<%= agentId %>&month=<%= calendar.previousMonth %>&day=<%= selectedDate %>">‹ Mois précédent</a>
+  <strong><%= calendar.monthLabel %></strong>
+  <a href="<%= calendarUrl %>?agentId=<%= agentId %>&month=<%= calendar.nextMonth %>&day=<%= selectedDate %>">Mois suivant ›</a>
+</p>
+
+<table class="calendar">
+  <tr>
+    <th>L</th><th>M</th><th>M</th><th>J</th><th>V</th><th>S</th><th>D</th>
+  </tr>
+  <% for (const week of calendar.weeks) { %>
+    <tr>
+      <% for (const cell of week) { %>
+        <% if (cell === null) { %>
+          <td></td>
+        <% } else { %>
+          <td class="<%= cell.state %> <%= cell.date === selectedDate ? 'selected' : '' %>">
+            <a href="<%= calendarUrl %>?agentId=<%= agentId %>&month=<%= calendar.month %>&day=<%= cell.date %>"><%= cell.number %></a>
+          </td>
+        <% } %>
+      <% } %>
+    </tr>
+  <% } %>
+</table>
+
+<p class="legend">
+  <span>Libre : bordure pleine</span>
+  <span>Réservé : gris</span>
+  <span>Bloqué : noir</span>
+  <span>Non ouvert : pointillés</span>
+</p>
+
+<% if (selected) { %>
+  <div class="panel">
+    <p><strong><%= selected.label %> : <%= selected.stateText %></strong></p>
+
+    <% if (selected.state === 'non-ouvert') { %>
+      <a href="<%= roomUrl %>?agentId=<%= agentId %>&date=<%= selected.date %>">Ouvrir cette date</a>
+    <% } %>
+
+    <% if (selected.state === 'libre') { %>
+      <a href="<%= roomUrl %>/bloquer?agentId=<%= agentId %>&date=<%= selected.date %>">Bloquer cette date</a>
+      <a href="<%= roomUrl %>/retirer?agentId=<%= agentId %>">Retirer cette date</a>
+    <% } %>
+
+    <% if (selected.state === 'bloque') { %>
+      <% if (selected.reason) { %><p>Raison : <%= selected.reason %></p><% } %>
+      <a href="<%= roomUrl %>/debloquer?agentId=<%= agentId %>">Débloquer cette date</a>
+    <% } %>
+
+    <% if (selected.state === 'reserve') { %>
+      <p>Cette date est réservée.</p>
+    <% } %>
+  </div>
+<% } %>
+
+<p><a href="<%= roomUrl %>?agentId=<%= agentId %>">Retour à l'ouverture d'une date précise</a></p>
+
+<%- include('../partials/footer') %>
