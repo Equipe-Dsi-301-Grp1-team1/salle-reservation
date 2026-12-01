@@ -1,4 +1,6 @@
 const Room = require('../models/Room');
+const { MAX_PHOTOS_PER_ROOM } = require('../config/upload');
+const { savePhotos, removePhotos } = require('../services/photoStorage');
 
 // US-07 & US-11 : Créer une salle (T-13, T-25)
 exports.createRoom = async (req, res) => {
@@ -84,4 +86,55 @@ exports.deleteRoom = async (req, res) => {
 
 exports.getAllowedEquipments = (req, res) => {
   res.status(200).json(Room.ALLOWED_EQUIPMENTS);
+};
+
+// US-12 : Ajouter des photos à une salle (T-28)
+// Le contrôle de la limite est fait dans la requête Mongo elle-même afin que
+// deux envois simultanés ne puissent pas dépasser 5 photos.
+exports.addPhotos = async (req, res) => {
+  const files = req.photoFiles;
+  let urls = [];
+
+  try {
+    const room = await Room.findOne({ _id: req.params.id, agentId: req.user.id }).select('photos');
+    if (!room) {
+      return res.status(404).json({ message: 'Salle introuvable ou accès non autorisé.' });
+    }
+
+    const limitMessage = (count) =>
+      `Une salle ne peut pas avoir plus de ${MAX_PHOTOS_PER_ROOM} photos (${count} déjà enregistrée(s)).`;
+    const current = (room.photos || []).length;
+    if (current + files.length > MAX_PHOTOS_PER_ROOM) {
+      return res.status(400).json({ message: limitMessage(current) });
+    }
+
+    urls = await savePhotos(files);
+
+    const updated = await Room.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        agentId: req.user.id,
+        $expr: { $lte: [{ $size: { $ifNull: ['$photos', []] } }, MAX_PHOTOS_PER_ROOM - files.length] }
+      },
+      { $push: { photos: { $each: urls } } },
+      { returnDocument: 'after' }
+    );
+
+    if (!updated) {
+      await removePhotos(urls);
+      return res.status(400).json({ message: limitMessage(current) });
+    }
+
+    res.status(201).json({
+      message: files.length > 1 ? 'Photos ajoutées avec succès.' : 'Photo ajoutée avec succès.',
+      photos: updated.photos,
+      room: updated
+    });
+  } catch (error) {
+    await removePhotos(urls);
+    if (error.name === 'CastError') {
+      return res.status(400).json({ message: 'Identifiant de salle invalide.' });
+    }
+    res.status(500).json({ message: "Erreur lors de l'ajout des photos." });
+  }
 };

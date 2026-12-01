@@ -24,6 +24,7 @@ router.post('/rooms', roomCtrl.createRoom);
 router.get('/rooms', roomCtrl.getMyRooms);
 router.get('/rooms/:id', roomCtrl.getRoomById);
 router.put('/rooms/:id', roomCtrl.updateRoom);
+router.post('/rooms/:id/photos', uploadPhotos, roomCtrl.addPhotos);
 router.delete('/rooms/:id', roomCtrl.deleteRoom);
 
 module.exports = router;
