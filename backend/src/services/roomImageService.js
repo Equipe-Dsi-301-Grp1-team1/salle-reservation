@@ -63,7 +63,7 @@ async function addPhotos(roomId, agentId, files) {
         $expr: { $lte: [{ $size: { $ifNull: ['$photos', []] } }, MAX_PHOTOS - files.length] },
       },
       { $push: { photos: { $each: savedNames.map((name) => PUBLIC_URL_PREFIX + name) } } },
-      { returnDocument: 'after' }
+      { new: true }
     );
 
     if (!updated) {
@@ -85,7 +85,7 @@ async function removePhoto(roomId, agentId, fileName) {
   const updated = await Room.findOneAndUpdate(
     { _id: roomId, agentId: agentId, photos: PUBLIC_URL_PREFIX + fileName },
     { $pull: { photos: PUBLIC_URL_PREFIX + fileName } },
-    { returnDocument: 'after' }
+    { new: true }
   );
   if (!updated) {
     throw makeError(404, 'Photo introuvable pour cette salle.');

@@ -1,7 +1,7 @@
 const multer = require('multer');
 
-const MAX_FILE_SIZE = 5 * 1024 * 1024; 
-const MAX_PHOTOS = 5; 
+const MAX_FILE_SIZE = 5 * 1024 * 1024; // 5 Mo par photo
+const MAX_PHOTOS = 5; // même limite que le modèle Room
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 

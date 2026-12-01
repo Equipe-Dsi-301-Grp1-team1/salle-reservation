@@ -24,13 +24,6 @@ apiRouter.use((error, req, res, next) => {
 // ---------- Pages EJS : /agent/rooms/:roomId/photos ----------
 const viewRouter = express.Router();
 
-viewRouter.use((req, res, next) => {
-  if (!req.agentId) {
-    return res.status(401).send('Accès refusé : agent non identifié.');
-  }
-  next();
-});
-
 viewRouter.get('/rooms/:roomId/photos', controller.showPage);
 viewRouter.post('/rooms/:roomId/photos', uploadImages, controller.uploadFromPage);
 viewRouter.post('/rooms/:roomId/photos/:fileName/delete', controller.removeFromPage);
