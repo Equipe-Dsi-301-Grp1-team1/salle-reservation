@@ -24,6 +24,10 @@ export class AgentRoomListComponent implements OnInit {
     this.loadRooms();
   }
 
+  photoUrl(path: string): string {
+    return this.roomService.photoUrl(path);
+  }
+
   loadRooms(): void {
     this.loading = true;
     this.roomService.getMyRooms().subscribe({

@@ -18,7 +18,8 @@ export interface Room {
   providedIn: 'root'
 })
 export class AgentRoomService {
-  private apiUrl = 'http://localhost:3000/api/agent';
+  private serverUrl = 'http://localhost:3000';
+  private apiUrl = `${this.serverUrl}/api/agent`;
 
   constructor(private http: HttpClient) {}
 
@@ -44,5 +45,22 @@ export class AgentRoomService {
 
   deleteRoom(id: string): Observable<{ message: string }> {
     return this.http.delete<{ message: string }>(`${this.apiUrl}/rooms/${id}`);
+  }
+
+  // US-12 : photos. Les chemins en base sont relatifs (/uploads/rooms/xxx.jpg) :
+  // le backend sert le dossier public/, donc on préfixe avec l'adresse du serveur.
+  photoUrl(path: string): string {
+    return path.startsWith('http') ? path : `${this.serverUrl}${path}`;
+  }
+
+  uploadPhotos(roomId: string, files: File[]): Observable<{ message: string; photos: string[] }> {
+    const formData = new FormData();
+    files.forEach((file) => formData.append('photos', file, file.name));
+    return this.http.post<{ message: string; photos: string[] }>(`${this.apiUrl}/rooms/${roomId}/photos`, formData);
+  }
+
+  deletePhoto(roomId: string, photoPath: string): Observable<{ message: string; photos: string[] }> {
+    const fileName = photoPath.split('/').pop();
+    return this.http.delete<{ message: string; photos: string[] }>(`${this.apiUrl}/rooms/${roomId}/photos/${fileName}`);
   }
 }

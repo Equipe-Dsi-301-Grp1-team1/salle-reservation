@@ -4,6 +4,10 @@ import { ReactiveFormsModule, FormBuilder, FormGroup, Validators } from '@angula
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { AgentRoomService } from '../../services/agent-room';
 
+const MAX_PHOTOS = 5;
+const MAX_PHOTO_SIZE = 5 * 1024 * 1024;
+const ALLOWED_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+
 @Component({
   selector: 'app-agent-room-form',
   standalone: true,
@@ -19,7 +23,14 @@ export class AgentRoomFormComponent implements OnInit {
   successMessage = '';
   errorMessage = '';
 
-  // Libellés lisibles en français pour l'affichage (BNF-11)
+  // US-12 : photos
+  photos: string[] = [];
+  selectedFiles: File[] = [];
+  photoError = '';
+  photoSuccess = '';
+  uploading = false;
+  readonly maxPhotos = MAX_PHOTOS;
+
   equipmentLabels: Record<string, string> = {
     wifi: 'Wi-Fi haut débit',
     videoprojecteur: 'Vidéoprojecteur',
@@ -63,6 +74,7 @@ export class AgentRoomFormComponent implements OnInit {
             pricePerHour: room.pricePerHour
           });
           this.selectedEquipments = [...(room.equipments || [])];
+          this.photos = [...(room.photos || [])];
         },
         error: (err) => {
           this.errorMessage = err.error?.message || 'Salle introuvable.';
@@ -78,6 +90,75 @@ export class AgentRoomFormComponent implements OnInit {
     } else if (!checked) {
       this.selectedEquipments = this.selectedEquipments.filter((e) => e !== equipment);
     }
+  }
+
+  photoUrl(path: string): string {
+    return this.roomService.photoUrl(path);
+  }
+
+  onPhotosSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const files = Array.from(input.files || []);
+    this.photoError = '';
+    this.photoSuccess = '';
+    this.selectedFiles = [];
+
+    if (files.length > MAX_PHOTOS - this.photos.length) {
+      this.photoError = `Vous pouvez encore ajouter ${MAX_PHOTOS - this.photos.length} photo(s) au maximum.`;
+      input.value = '';
+      return;
+    }
+    for (const file of files) {
+      if (!ALLOWED_PHOTO_TYPES.includes(file.type)) {
+        this.photoError = `« ${file.name} » n'est pas au format JPEG, PNG ou WebP.`;
+        input.value = '';
+        return;
+      }
+      if (file.size > MAX_PHOTO_SIZE) {
+        this.photoError = `« ${file.name} » dépasse 5 Mo.`;
+        input.value = '';
+        return;
+      }
+    }
+    this.selectedFiles = files;
+  }
+
+  onUploadPhotos(input: HTMLInputElement): void {
+    if (!this.roomId || this.selectedFiles.length === 0) return;
+
+    this.uploading = true;
+    this.photoError = '';
+    this.photoSuccess = '';
+
+    this.roomService.uploadPhotos(this.roomId, this.selectedFiles).subscribe({
+      next: (res) => {
+        this.photos = res.photos;
+        this.photoSuccess = res.message;
+        this.selectedFiles = [];
+        input.value = '';
+        this.uploading = false;
+      },
+      error: (err) => {
+        this.photoError = err.error?.message || "Erreur lors de l'envoi des photos.";
+        this.uploading = false;
+      }
+    });
+  }
+
+  onDeletePhoto(photo: string): void {
+    if (!this.roomId || !confirm('Supprimer cette photo ?')) return;
+
+    this.photoError = '';
+    this.photoSuccess = '';
+    this.roomService.deletePhoto(this.roomId, photo).subscribe({
+      next: (res) => {
+        this.photos = res.photos;
+        this.photoSuccess = res.message;
+      },
+      error: (err) => {
+        this.photoError = err.error?.message || 'Erreur lors de la suppression de la photo.';
+      }
+    });
   }
 
   onSubmit(): void {
