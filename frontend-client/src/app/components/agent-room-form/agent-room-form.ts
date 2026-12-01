@@ -157,7 +157,10 @@ export class AgentRoomFormComponent implements OnInit, OnDestroy {
 
     if (this.isEditMode && this.roomId) {
       this.roomService.updateRoom(this.roomId, payload).subscribe({
-        next: (res) => this.afterSave(this.roomId, res.message),
+        next: (res) => {
+          this.successMessage = res.message;
+          setTimeout(() => this.router.navigate(['/agent/rooms']), 1000);
+        },
         error: (err) => {
           this.errorMessage = err.error?.message || 'Erreur lors de la mise à jour.';
         }

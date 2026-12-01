@@ -30,7 +30,15 @@ describe('AgentRoomFormComponent', () => {
       imports: [AgentRoomFormComponent],
       providers: [
         provideRouter([]),
-        { provide: AgentRoomService, useValue: service },
+        {
+          provide: AgentRoomService,
+          useValue: {
+            getAllowedEquipments: () => of([]),
+            getRoomById: () => of(null),
+            createRoom: () => of({ message: '', room: {} }),
+            updateRoom: () => of({ message: '', room: {} }),
+          },
+        },
       ],
     }).compileComponents();
 
