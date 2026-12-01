@@ -1,54 +1,68 @@
-// Prévisualisation et contrôle côté navigateur avant l'envoi des photos.
-// Le serveur revérifie tout (type réel, taille, nombre) : ceci n'est qu'un confort.
+// Aperçu des photos choisies avant l'envoi + contrôles rapides côté navigateur.
+// Le serveur refait toujours ces contrôles : ceux-ci servent seulement à aider l'agent.
 (function () {
-  var panel = document.getElementById('photo-uploader');
+  var box = document.getElementById('photo-uploader');
   var input = document.getElementById('photo-input');
-  if (!panel || !input) {
+  if (!box || !input) {
     return;
   }
 
-  var remaining = parseInt(panel.getAttribute('data-remaining'), 10);
-  var maxSize = parseInt(panel.getAttribute('data-max-size'), 10);
-  var allowed = ['image/jpeg', 'image/png', 'image/webp'];
-  var errorBox = document.getElementById('photo-error');
   var preview = document.getElementById('photo-preview');
+  var errorBox = document.getElementById('photo-error');
   var submit = document.getElementById('photo-submit');
+  var remaining = Number(box.dataset.remaining);
+  var maxSize = Number(box.dataset.maxSize);
+  var allowed = ['image/jpeg', 'image/png', 'image/webp'];
 
-  function showError(message) {
-    errorBox.textContent = message;
-    errorBox.hidden = !message;
-    submit.disabled = !!message;
+  function showError(text) {
+    errorBox.textContent = text;
+    errorBox.hidden = !text;
+  }
+
+  function clearPreview() {
+    var images = preview.querySelectorAll('img');
+    for (var i = 0; i < images.length; i++) {
+      URL.revokeObjectURL(images[i].src);
+    }
+    preview.innerHTML = '';
   }
 
   input.addEventListener('change', function () {
-    preview.innerHTML = '';
+    clearPreview();
     showError('');
+    submit.disabled = false;
+
     var files = Array.prototype.slice.call(input.files);
+    var problem = '';
 
     if (files.length > remaining) {
-      showError('Trop de photos : vous pouvez encore en ajouter ' + remaining + '.');
-      return;
+      problem = 'Vous pouvez encore ajouter ' + remaining + ' photo(s) au maximum.';
     }
-    for (var i = 0; i < files.length; i++) {
-      if (allowed.indexOf(files[i].type) === -1) {
-        showError('Format refusé : seuls les fichiers JPEG, PNG et WebP sont acceptés.');
-        return;
+    files.forEach(function (file) {
+      if (allowed.indexOf(file.type) === -1) {
+        problem = '« ' + file.name + ' » n’est pas au format JPEG, PNG ou WebP.';
+      } else if (file.size > maxSize) {
+        problem = '« ' + file.name + ' » dépasse 5 Mo.';
       }
-      if (files[i].size > maxSize) {
-        showError('Photo trop lourde : 5 Mo maximum par fichier.');
-        return;
-      }
+    });
+
+    if (problem) {
+      showError(problem);
+      submit.disabled = true;
+      return;
     }
 
     files.forEach(function (file) {
-      var figure = document.createElement('figure');
-      figure.className = 'photo-preview-item';
+      var item = document.createElement('figure');
+      item.className = 'photo-preview-item';
       var img = document.createElement('img');
-      img.alt = file.name;
       img.src = URL.createObjectURL(file);
-      img.onload = function () { URL.revokeObjectURL(img.src); };
-      figure.appendChild(img);
-      preview.appendChild(figure);
+      img.alt = 'Aperçu de ' + file.name;
+      var caption = document.createElement('figcaption');
+      caption.textContent = file.name;
+      item.appendChild(img);
+      item.appendChild(caption);
+      preview.appendChild(item);
     });
   });
 })();

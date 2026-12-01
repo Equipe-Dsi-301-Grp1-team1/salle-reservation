@@ -21,6 +21,9 @@ function makeError(message) {
   error.status = 400;
   return error;
 }
+
+// Détecte le vrai type du fichier à partir de ses premiers octets,
+// pour ne pas se fier à l'extension ni au type envoyé par le navigateur.
 function detectImageType(buffer) {
   if (!buffer || buffer.length < 12) {
     return null;
@@ -50,6 +53,8 @@ function translateMulterError(error) {
   }
   return makeError("Erreur lors de l'envoi des photos.");
 }
+
+// Reçoit les fichiers du champ « photos », puis contrôle le contenu réel de chacun.
 function uploadImages(req, res, next) {
   upload.array('photos', MAX_PHOTOS)(req, res, (error) => {
     if (error) {

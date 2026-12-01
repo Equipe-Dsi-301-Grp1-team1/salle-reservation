@@ -15,6 +15,9 @@ const { agentOnly } = require('./middlewares/identify');
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Dossier public/ : photos des salles (/uploads/rooms/...) et scripts de l'espace agent (/js/...).
+// Il est servi par le backend, donc visible aussi bien par les pages EJS que par Angular.
 app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.set('view engine', 'ejs');

@@ -31,6 +31,7 @@ export class AgentRoomFormComponent implements OnInit {
   uploading = false;
   readonly maxPhotos = MAX_PHOTOS;
 
+  // Libellés lisibles en français pour l'affichage (BNF-11)
   equipmentLabels: Record<string, string> = {
     wifi: 'Wi-Fi haut débit',
     videoprojecteur: 'Vidéoprojecteur',

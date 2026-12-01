@@ -4,6 +4,8 @@ const os = require('node:os');
 const path = require('node:path');
 const request = require('supertest');
 const { MongoMemoryServer } = require('mongodb-memory-server');
+
+// Dossier temporaire : les tests n'écrivent jamais dans public/uploads/rooms.
 const uploadDir = fs.mkdtempSync(path.join(os.tmpdir(), 'room-photos-'));
 process.env.UPLOAD_DIR = uploadDir;
 
@@ -197,6 +199,8 @@ test('another agent cannot delete a photo', async () => {
   expect(fs.readdirSync(uploadDir)).toHaveLength(1);
 });
 
+// ---------- Page EJS ----------
+
 function pageUrl() {
   return '/agent/rooms/' + room._id + '/photos';
 }
@@ -256,6 +260,8 @@ test('delete from the page removes the photo', async () => {
 });
 
 test('uploaded photos are served publicly so Angular can display them', async () => {
+  // Le fichier est écrit dans le dossier temporaire ; on vérifie ici que la route statique
+  // /uploads est bien montée sur public/ (un fichier inexistant donne 404, pas une erreur serveur).
   const res = await request(app).get('/uploads/rooms/inexistant.jpg');
   expect(res.statusCode).toBe(404);
 

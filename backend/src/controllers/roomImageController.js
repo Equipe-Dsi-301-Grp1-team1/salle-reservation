@@ -1,5 +1,7 @@
 const roomImageService = require('../services/roomImageService');
 
+// ---------- API JSON (utilisée par Angular) ----------
+
 async function list(req, res) {
   try {
     const photos = await roomImageService.listPhotos(req.params.id, req.user.id);
@@ -8,6 +10,7 @@ async function list(req, res) {
     res.status(error.status || 500).json({ message: error.message });
   }
 }
+
 async function upload(req, res) {
   try {
     const photos = await roomImageService.addPhotos(req.params.id, req.user.id, req.files);
@@ -16,6 +19,7 @@ async function upload(req, res) {
     res.status(error.status || 500).json({ message: error.message });
   }
 }
+
 async function remove(req, res) {
   try {
     const photos = await roomImageService.removePhoto(req.params.id, req.user.id, req.params.fileName);
@@ -24,6 +28,9 @@ async function remove(req, res) {
     res.status(error.status || 500).json({ message: error.message });
   }
 }
+
+// ---------- Pages EJS (espace agent) ----------
+
 function pageUrl(req, extra) {
   return '/agent/rooms/' + req.params.roomId + '/photos?agentId=' + encodeURIComponent(req.agentId) + extra;
 }

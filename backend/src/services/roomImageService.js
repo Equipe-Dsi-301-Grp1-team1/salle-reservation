@@ -3,8 +3,12 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const Room = require('../models/Room');
 const { MAX_PHOTOS } = require('../middlewares/uploadImages');
+
+// URL publique sous laquelle Express sert le dossier public/ (Angular et EJS utilisent la même).
 const PUBLIC_URL_PREFIX = '/uploads/rooms/';
 const FILE_NAME_PATTERN = /^[a-f0-9-]{36}\.(jpg|png|webp)$/;
+
+// Lu à chaque appel pour que les tests puissent utiliser un dossier temporaire.
 function getUploadDir() {
   return process.env.UPLOAD_DIR || path.join(__dirname, '..', '..', 'public', 'uploads', 'rooms');
 }
@@ -49,6 +53,8 @@ async function addPhotos(roomId, agentId, files) {
 
   const dir = getUploadDir();
   await fs.mkdir(dir, { recursive: true });
+
+  // Le nom est généré par le serveur : jamais celui de l'utilisateur.
   const savedNames = [];
   try {
     for (const file of files) {
@@ -56,6 +62,9 @@ async function addPhotos(roomId, agentId, files) {
       await fs.writeFile(path.join(dir, name), file.buffer);
       savedNames.push(name);
     }
+
+    // La condition sur la taille du tableau évite de dépasser la limite
+    // si deux envois arrivent en même temps.
     const updated = await Room.findOneAndUpdate(
       {
         _id: room._id,
