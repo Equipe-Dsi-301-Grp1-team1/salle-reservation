@@ -317,3 +317,43 @@ body {
   padding-top: 1.25rem;
   border-top: 1px solid var(--border-color);
 }
+/* US-12 : photos des salles */
+.photos-box {
+  margin-top: 20px;
+}
+
+.photos-title {
+  margin: 0 0 4px;
+}
+
+.photo-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.photo-card {
+  width: 160px;
+  margin: 0;
+  text-align: center;
+}
+
+.photo-card img {
+  width: 160px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid #ddd;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.room-thumb {
+  width: 64px;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 4px;
+  display: block;
+  margin-bottom: 4px;
+}

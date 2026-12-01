@@ -23,8 +23,7 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      # mongodb-memory-server downloads a mongod binary (~100MB) on first run.
-      # Cache it so CI does not re-download (and flake) on every build.
+      
       - name: Cache MongoDB test binaries
         uses: actions/cache@v4
         with:

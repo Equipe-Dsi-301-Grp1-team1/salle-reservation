@@ -30,6 +30,8 @@
       <tbody>
         <tr *ngFor="let room of rooms">
           <td>
+            <img *ngIf="room.photos && room.photos.length > 0" class="room-thumb"
+                 [src]="photoUrl(room.photos[0])" [alt]="'Photo de ' + room.name" />
             <strong>{{ room.name }}</strong>
             <div class="page-subtitle" style="font-size: 0.83rem;">
               {{ room.description | slice:0:55 }}{{ room.description.length > 55 ? '...' : '' }}

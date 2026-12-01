@@ -76,4 +76,31 @@
       </div>
     </form>
   </div>
+
+  <div class="card-box photos-box" *ngIf="isEditMode">
+    <h3 class="photos-title">Photos de la salle ({{ photos.length }} / {{ maxPhotos }})</h3>
+    <p class="page-subtitle">Formats JPEG, PNG ou WebP · 5 Mo maximum par photo</p>
+
+    <div *ngIf="photoSuccess" class="alert alert-success">{{ photoSuccess }}</div>
+    <div *ngIf="photoError" class="alert alert-danger">{{ photoError }}</div>
+
+    <div class="photo-grid" *ngIf="photos.length > 0">
+      <figure class="photo-card" *ngFor="let photo of photos">
+        <img [src]="photoUrl(photo)" alt="Photo de la salle" />
+        <button type="button" class="btn btn-sm btn-danger" (click)="onDeletePhoto(photo)">Supprimer</button>
+      </figure>
+    </div>
+    <p *ngIf="photos.length === 0" class="page-subtitle">Aucune photo pour le moment.</p>
+
+    <div class="form-group" *ngIf="photos.length < maxPhotos">
+      <label for="photos" class="form-label">Ajouter des photos</label>
+      <input #photoInput id="photos" type="file" class="form-control" multiple
+             accept="image/jpeg,image/png,image/webp" (change)="onPhotosSelected($event)" />
+      <button type="button" class="btn btn-primary" style="margin-top: 10px;"
+              [disabled]="selectedFiles.length === 0 || uploading"
+              (click)="onUploadPhotos(photoInput)">
+        {{ uploading ? 'Envoi en cours...' : 'Envoyer les photos' }}
+      </button>
+    </div>
+  </div>
 </div>

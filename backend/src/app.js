@@ -16,20 +16,20 @@ app.use(cors({
     credentials: true
 }));
 
+const creneauRoutes = require('./routes/creneauRoutes');
+const agentRoomRoutes = require('./routes/agentRoomRoutes');
+const agentCreneauViewRoutes = require('./routes/agentCreneauViewRoutes');
+const authRoutes = require('./routes/authRoutes');
+const roomImageRoutes = require('./routes/roomImageRoutes');
+const { agentOnly } = require('./middlewares/identify');
+
+app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-app.use(session({
-    secret: process.env.SESSION_SECRET || 'dev-session-secret',
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'lax',
-        maxAge: 24 * 60 * 60 * 1000
-    }
-}));
+// Dossier public/ : photos des salles (/uploads/rooms/...) et scripts de l'espace agent (/js/...).
+// Il est servi par le backend, donc visible aussi bien par les pages EJS que par Angular.
+app.use(express.static(path.join(__dirname, '..', 'public')));
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(__dirname, '..', 'views'));
