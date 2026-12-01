@@ -68,6 +68,32 @@
         </div>
       </div>
 
+      <div class="form-group">
+        <label class="form-label" for="photos">Photos de la salle</label>
+        <small class="photo-hint">JPG ou PNG, 2 Mo maximum par photo, {{ maxPhotos }} photos maximum ({{ totalPhotos }}/{{ maxPhotos }}).</small>
+
+        <div class="photo-grid" *ngIf="existingPhotos.length || pendingPhotos.length">
+          <figure class="photo-item" *ngFor="let url of existingPhotos">
+            <img [src]="photoUrl(url)" alt="Photo de la salle" />
+          </figure>
+          <figure class="photo-item photo-pending" *ngFor="let p of pendingPhotos; let i = index">
+            <img [src]="p.previewUrl" [alt]="'Aperçu de ' + p.file.name" />
+            <button type="button" class="photo-remove" (click)="removePendingPhoto(i)" [attr.aria-label]="'Retirer ' + p.file.name">×</button>
+          </figure>
+        </div>
+
+        <input
+          id="photos"
+          type="file"
+          class="form-control"
+          accept="image/jpeg,image/png"
+          multiple
+          [disabled]="totalPhotos >= maxPhotos"
+          (change)="onPhotosSelected($event)"
+        />
+        <small class="error-text" *ngIf="photoError">{{ photoError }}</small>
+      </div>
+
       <div class="form-actions">
         <button type="submit" class="btn btn-primary">
           {{ isEditMode ? 'Enregistrer les modifications' : 'Créer la salle' }}

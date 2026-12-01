@@ -25,7 +25,10 @@ const schema = new Schema({
       message: 'Un ou plusieurs équipements sont invalides.'
     }
   },
-  photos: { type: [String], validate: (v) => v.length <= 5 },
+  photos: {
+    type: [String],
+    validate: { validator: (v) => v.length <= 5, message: 'Une salle ne peut pas avoir plus de 5 photos.' }
+  },
   isPublished: { type: Boolean, default: true },
   ratingAverage: { type: Number, default: 0 },
   reviewCount: { type: Number, default: 0 },
