@@ -10,6 +10,7 @@ const agentCreneauViewRoutes = require('./routes/agentCreneauViewRoutes');
 const authRoutes = require('./routes/authRoutes');
 const agentAuthRoutes = require('./routes/agentAuthRoutes');
 const { agentOnly } = require('./middlewares/identify');
+const { UPLOAD_DIR } = require('./config/upload');
 
 app.use(cors({
     origin: true,
@@ -29,6 +30,14 @@ app.use(session({
         sameSite: 'lax',
         maxAge: 24 * 60 * 60 * 1000
     }
+}));
+
+// TEC-11 : les photos envoyées sont servies en lecture seule
+app.use('/uploads', express.static(UPLOAD_DIR, {
+    dotfiles: 'deny',
+    index: false,
+    fallthrough: false,
+    setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff')
 }));
 
 app.set('view engine', 'ejs');
