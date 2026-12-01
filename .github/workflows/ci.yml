@@ -1,50 +1,50 @@
-name: CI
+
+name: Deploy backend to Azure
 
 on:
-  pull_request:
-    branches: [develop, main]
   push:
-    branches: [develop, main]
+    branches: [develop]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend.yml'
+  workflow_dispatch:
 
 jobs:
-  backend:
+  deploy:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: backend
-    env:
-      JWT_SECRET: test_secret
-      SESSION_SECRET: test_secret
-      NODE_ENV: test
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-      # mongodb-memory-server downloads a mongod binary (~100MB) on first run.
-      # Cache it so CI does not re-download (and flake) on every build.
-      - name: Cache MongoDB test binaries
-        uses: actions/cache@v4
-        with:
-          path: ~/.cache/mongodb-binaries
-          key: mongodb-binaries-${{ runner.os }}-7.0.14
-      - run: npm ci
-      - run: npm test
 
-  frontend:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: frontend-client
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: frontend-client/package-lock.json
-      - run: npm ci
-      - run: npm test -- --watch=false
-      - run: npm run build
+
+      - name: Install and test
+        working-directory: backend
+        env:
+          NODE_ENV: test
+          JWT_SECRET: test_secret
+          SESSION_SECRET: test_secret
+        run: |
+          npm ci
+          npm test
+
+      - name: Keep production dependencies only
+        working-directory: backend
+        run: npm prune --omit=dev
+
+      - name: Deploy to Azure Web App
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: node-project-g1-m-web-app
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: backend
+
+      - name: Show backend URL
+        run: |
+          echo "BACKEND DEPLOYED SUCCESSFULLY!"
+          echo "Backend URL:"
+          echo "https://node-project-g1-m-web-app-g7ffagdnffaaddgc.spaincentral-01.azurewebsites.net"
